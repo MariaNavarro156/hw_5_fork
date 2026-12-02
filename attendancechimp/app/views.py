@@ -172,10 +172,10 @@ def create_qr_upload(request):
         lecture = Lecture.objects.filter(qr_code_data=decoded_data).first()
         if lecture is not None:
             QRCodeUpload.objects.create(student = request.user, lecture = lecture, image = image, decoded_data = decoded_data, is_valid = True)
-            return JsonResponse({"status": "ok"}, status=200)
+            return HttpResponse("status : ok", status=200)
     else:
         QRCodeUpload.objects.create(student = request.user, image = image, decoded_data = decoded_data, is_valid = False)
-        return JsonResponse({"error": "Invalid QR code."}, status=400)
+        return HttpResponse("Invalied QR Code", status=400)
     
 
 @require_GET
