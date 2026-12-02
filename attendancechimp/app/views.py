@@ -16,9 +16,11 @@ import zoneinfo
 import json
 import io
 from django.views.decorators.http import require_GET, require_POST
+import random
+import string
 
 from .models import (InstructorProfile, StudentProfile, Course, Enrollment,
-                     Lecture, QRCodeUpload, is_instructor, is_student, getUploadsForCourse)
+                     Lecture, QRCodeUpload, is_instructor, is_student, getUploadsForCourse, decodeQR)
 
 CDT = zoneinfo.ZoneInfo("America/Chicago")
 
@@ -141,10 +143,14 @@ def create_lecture(request):
 
     course_name = request.POST.get("choice", "")
     course = Course.objects.filter(name=course_name).first()
+    qrdata = request.POST.get('qrdata', '')
     if course is None:
         return HttpResponse("Course not found.", status=400)
 
-    Lecture.objects.create(course=course)
+    if not qrdata:
+        qrdata = "".join(random.choices(string.ascii_letters + string.digits, k=16))
+
+    Lecture.objects.create(course=course, qr_code_data=qrdata)
     return HttpResponse("Lecture created!", status=200)
 
 def new_qr_upload(request):
@@ -161,8 +167,16 @@ def create_qr_upload(request):
     if image is None:
         return HttpResponse("No file uploaded.", status=400)
 
-    QRCodeUpload.objects.create(student=request.user, image=image)
-    return HttpResponse("Upload saved!", status=200)
+    decoded_data = decodeQR(image)
+    if decoded_data is not None:
+        lecture = Lecture.objects.filter(qr_code_data=decoded_data).first()
+        if lecture is not None:
+            QRCodeUpload.objects.create(student = request.user, lecture = lecture, image = image, decoded_data = decoded_data, is_valid = True)
+            return JsonResponse({"status": "ok"}, status=200)
+    else:
+        QRCodeUpload.objects.create(student = request.user, image = image, decoded_data = decoded_data, is_valid = False)
+        return JsonResponse({"error": "Invalid QR code."}, status=400)
+    
 
 @require_GET
 def dump_uploads(request):

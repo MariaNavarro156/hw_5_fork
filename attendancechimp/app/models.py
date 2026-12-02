@@ -24,6 +24,9 @@ import random
 from datetime import timezone as dt_timezone
 from zoneinfo import ZoneInfo
 from django.utils import timezone
+import pyzbar
+from pyzbar.pyzbar import decode, ZBarSymbol
+from PIL import Image
 
 logger = logging.getLogger(__name__)
 
@@ -163,4 +166,16 @@ def getUploadsForCourse(course):
         if c.meets_on_day(chi.weekday()) and c.start_time <= chi.time() <= c.end_time:
             good_uploads.append(upload)
     return good_uploads
+
+def decodeQR(image):
+    try:
+        i = Image.open(image)
+        decoded = decode(i)
+        if decoded:
+            return decoded[0].data.decode('utf-8')
+    except Exception:
+        return None
+    
+
+
 

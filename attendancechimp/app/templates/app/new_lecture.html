@@ -20,6 +20,9 @@
         {% for course in courses %}
             <option value="{{ course.name }}">{{ course.name }}</option>
         {% endfor %}
+        </select>
+        </label><br><br>
+        <label>QR Data (optional): <input type="text" name="qrdata"></label><br><br>
     </select><br>
     <button type="submit">Create Lecture</button>
 </form>
