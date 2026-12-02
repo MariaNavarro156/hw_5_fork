@@ -173,6 +173,9 @@ def create_qr_upload(request):
         if lecture is not None:
             QRCodeUpload.objects.create(student = request.user, lecture = lecture, image = image, decoded_data = decoded_data, is_valid = True)
             return JsonResponse({"status": "ok"}, status=200)
+        else:
+            QRCodeUpload.objects.create(student = request.user, image = image, decoded_data = decoded_data or "", is_valid = (lecture is not None))
+            return JsonResponse({"error": "Invalid QR code"}, status=400)
     else:
         lecture = None
         QRCodeUpload.objects.create(student = request.user, image = image, decoded_data = decoded_data or "", is_valid = (lecture is not None))
